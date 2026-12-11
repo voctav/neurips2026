@@ -165,6 +165,14 @@
       color: var(--primary-foreground);
       border-color: var(--primary);
     }
+    .install-btn {
+      color: var(--link);
+      background: color-mix(in srgb, var(--primary) 10%, var(--card));
+      border-color: color-mix(in srgb, var(--primary) 52%, var(--border));
+    }
+    .install-btn:hover {
+      background: color-mix(in srgb, var(--primary) 16%, var(--card));
+    }
     .orient-btn {
       border: 1px solid var(--border);
       color: var(--foreground);
@@ -771,14 +779,21 @@
   <div class="max-w-[1400px] mx-auto px-2.5 sm:px-5 py-2.5 sm:py-4 pb-16 sm:pb-8 space-y-3">
 
     <!-- Compact Header -->
-    <header class="flex flex-col xl:flex-row xl:items-center xl:justify-between gap-1.5 sm:gap-2 pb-2 sm:pb-2.5 border-b border-[var(--border)]">
-      <div class="min-w-0">
-        <h1 id="app-title" class="text-sm sm:text-xl font-semibold tracking-tight leading-tight truncate">
+    <header class="grid grid-cols-[minmax(0,1fr)_auto] xl:flex xl:items-center xl:justify-between gap-y-1.5 sm:gap-y-2 pb-2 sm:pb-2.5 border-b border-[var(--border)]">
+      <div class="min-w-0 xl:mr-auto xl:pr-2">
+        <h1 id="app-title" class="text-sm sm:text-xl xl:text-lg min-[1340px]:text-xl font-semibold tracking-tight leading-tight truncate">
           NeurIPS 2026 Sydney Workshops
         </h1>
         <p id="header-meta" class="text-xs text-[var(--muted-foreground)] leading-snug mt-0.5 truncate"></p>
       </div>
-      <div id="header-controls" class="flex items-center flex-nowrap gap-1 sm:gap-1.5 overflow-x-auto shrink-0">
+      <button id="install-btn" type="button" class="pill-btn install-btn hidden self-center xl:order-last ml-2 xl:ml-1.5 rounded-md w-[26px] min-[400px]:w-auto px-0 min-[400px]:px-2 h-[27px] sm:h-[28px] text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer" title="Install app for offline access" aria-label="Install app">
+        <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
+          <path d="M8 5.2v5.6M5.2 8h5.6" />
+        </svg>
+        <span class="hidden min-[400px]:inline">Install</span>
+      </button>
+      <div id="header-controls" class="col-span-2 flex items-center flex-nowrap gap-1 sm:gap-1.5 overflow-x-auto shrink-0">
         <div class="seg-group shrink-0" role="group" aria-label="Select view (pick 1)">
           <button type="button" data-view="map" class="seg-btn view-btn" aria-pressed="true"><span class="sm:hidden">Nav</span><span class="hidden sm:inline">Navigation</span></button>
           <button type="button" data-view="topics" class="seg-btn view-btn" aria-pressed="false">Topics</button>
@@ -4304,12 +4319,45 @@
         const headScroll = container.querySelector("#agenda-cols-head-scroll");
         const bodyScroll = container.querySelector("#agenda-cols-scroll");
         if (headScroll && bodyScroll) {
-          let syncingCols = false;
+          // Track active scroll owner because programmatic scrollLeft emits an async scroll
+          // event on the next frame; a synchronous boolean lets the stale echo write back
+          // into the active pane and drag touch scrolling backward.
+          let activeSource = null;
+          let touchHeld = false;
+          let releaseTimer = 0;
+          const lastEcho = new WeakMap();
+          const releaseSoon = () => {
+            clearTimeout(releaseTimer);
+            releaseTimer = setTimeout(() => { activeSource = null; }, 300);
+          };
+          const claim = (src, isTouch) => {
+            activeSource = src;
+            lastEcho.delete(src);
+            clearTimeout(releaseTimer);
+            if (isTouch) touchHeld = true;
+            else if (!touchHeld) releaseSoon();
+          };
+          for (const el of [bodyScroll, headScroll]) {
+            el.addEventListener("touchstart", () => claim(el, true), { passive: true });
+            el.addEventListener("touchend", () => { touchHeld = false; releaseSoon(); }, { passive: true });
+            el.addEventListener("touchcancel", () => { touchHeld = false; releaseSoon(); }, { passive: true });
+            el.addEventListener("pointerdown", () => claim(el, false), { passive: true });
+            el.addEventListener("wheel", () => claim(el, false), { passive: true });
+          }
           const syncCols = (src, dst) => {
-            if (syncingCols) return;
-            syncingCols = true;
-            if (dst.scrollLeft !== src.scrollLeft) dst.scrollLeft = src.scrollLeft;
-            syncingCols = false;
+            if (activeSource && activeSource !== src) return;
+            const sl = src.scrollLeft;
+            const echo = lastEcho.get(src);
+            if (echo !== undefined && Math.abs(sl - echo) < 1) {
+              lastEcho.delete(src);
+              return;
+            }
+            activeSource = src;
+            if (!touchHeld) releaseSoon();
+            if (dst.scrollLeft !== sl) {
+              lastEcho.set(dst, sl);
+              dst.scrollLeft = sl;
+            }
           };
           bodyScroll.addEventListener("scroll", () => syncCols(bodyScroll, headScroll), { passive: true });
           headScroll.addEventListener("scroll", () => syncCols(headScroll, bodyScroll), { passive: true });
@@ -6243,7 +6291,7 @@
       }
     });
     let toastTimer = null;
-    function showToast(msg) {
+    function showToast(msg, durationMs = 2400) {
       let el = document.getElementById("pwa-toast");
       if (!el) {
         el = document.createElement("div");
@@ -6256,8 +6304,57 @@
       el.textContent = msg;
       el.style.opacity = "1";
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => { el.style.opacity = "0"; }, 2400);
+      toastTimer = setTimeout(() => { el.style.opacity = "0"; }, durationMs);
     }
+    let deferredInstallPrompt = null;
+    const isIosDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    function isStandaloneMode() {
+      return Boolean(
+        (window.matchMedia && (
+          window.matchMedia("(display-mode: standalone)").matches ||
+          window.matchMedia("(display-mode: fullscreen)").matches ||
+          window.matchMedia("(display-mode: minimal-ui)").matches
+        )) || window.navigator.standalone === true
+      );
+    }
+    function syncInstallBtn() {
+      const btn = document.getElementById("install-btn");
+      if (!btn) return;
+      const show = !isStandaloneMode() && (Boolean(deferredInstallPrompt) || isIosDevice);
+      btn.classList.toggle("hidden", !show);
+    }
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      deferredInstallPrompt = isStandaloneMode() ? null : e;
+      syncInstallBtn();
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      syncInstallBtn();
+      showToast("App installed");
+    });
+    if (window.matchMedia) {
+      const standaloneMq = window.matchMedia("(display-mode: standalone)");
+      if (standaloneMq.addEventListener) standaloneMq.addEventListener("change", syncInstallBtn);
+    }
+    document.getElementById("install-btn").addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        const ev = deferredInstallPrompt;
+        deferredInstallPrompt = null;
+        syncInstallBtn();
+        try {
+          await ev.prompt();
+          const choice = await ev.userChoice;
+          if (choice && choice.outcome === "accepted") {
+            showToast("Installing app…");
+          }
+        } catch (_) {}
+      } else if (isIosDevice) {
+        showToast("Tap browser Share, then Add to Home Screen", 3500);
+      }
+    });
+    syncInstallBtn();
     function waitForSwSettled(reg, timeoutMs = 4000) {
       return new Promise(resolve => {
         const sw = reg && (reg.installing || reg.waiting);
