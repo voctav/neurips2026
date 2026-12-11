@@ -4200,7 +4200,7 @@
             nowInserted = true;
             axisNowBadge = `<div id="agenda-now-line" data-now-y="${nowY}" class="absolute left-0.5 right-0.5 z-10 flex items-center justify-center rounded px-1 py-0.5 text-xs font-mono font-semibold tabular-nums text-white leading-none" style="top:${nowY - 9}px; background:var(--now-color)" aria-label="Current Sydney time ${esc(now.hhmm)} AEDT">${esc(now.hhmm)}</div>`;
           }
-          const axisCell = `<div class="sticky left-0 z-[15] bg-[var(--card)] border-r border-[var(--border)] relative select-none" style="height:${totalH}px">${axisLabels}${axisNowBadge}</div>`;
+          const axisCell = `<div class="sticky left-0 z-[15] bg-[var(--card)] border-r border-[var(--border)] select-none" style="height:${totalH}px">${axisLabels}${axisNowBadge}</div>`;
 
           const gridLinesHTML = ticks.map(tk =>
             tk.isHour
@@ -4256,16 +4256,18 @@
           }).join("");
 
           const gridTemplate = `60px repeat(${cols.length}, minmax(200px, 1fr))`;
+          const gridMinW = 60 + cols.length * 200;
+          const gridStyle = `display:grid; grid-template-columns: ${gridTemplate}; width:max(100%, ${gridMinW}px);`;
           outParts.push(`<div id="agenda-cols-shell">
             <div id="agenda-cols-head-sticky">
               <div id="agenda-cols-head-scroll" class="pill-scroll">
-                <div style="display:grid; grid-template-columns: ${gridTemplate}; min-width:100%;">
+                <div style="${gridStyle}">
                   ${cornerCell}${headerCells}
                 </div>
               </div>
             </div>
             <div id="agenda-cols-scroll" role="region" aria-label="Parallel workshop schedule columns">
-              <div style="display:grid; grid-template-columns: ${gridTemplate}; min-width:100%;">
+              <div style="${gridStyle}">
                 ${axisCell}${bodyCells}
               </div>
             </div>

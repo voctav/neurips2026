@@ -1,6 +1,6 @@
 // Offline-first Service Worker for NeurIPS 2026 Sydney Workshop Map PWA.
 const CACHE_PREFIX = "neurips-2026-sydney-workshops-";
-const CACHE_NAME = "neurips-2026-sydney-workshops-6755789150";
+const CACHE_NAME = "neurips-2026-sydney-workshops-d7ea9c694b";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
