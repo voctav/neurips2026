@@ -784,14 +784,14 @@
         <h1 id="app-title" class="text-sm sm:text-xl xl:text-lg min-[1340px]:text-xl font-semibold tracking-tight leading-tight truncate">
           NeurIPS 2026 Sydney Workshops
         </h1>
-        <p id="header-meta" class="text-xs text-[var(--muted-foreground)] leading-snug mt-0.5 truncate"></p>
+        <p id="header-meta" class="text-xs text-[var(--muted-foreground)] leading-snug mt-0.5 min-h-[16px] truncate"></p>
       </div>
-      <button id="install-btn" type="button" class="pill-btn install-btn hidden self-center xl:order-last ml-2 xl:ml-1.5 rounded-md w-[26px] min-[400px]:w-auto px-0 min-[400px]:px-2 h-[27px] sm:h-[28px] text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer" title="Install app for offline access" aria-label="Install app">
+      <button id="install-btn" type="button" class="pill-btn install-btn hidden self-center xl:order-last ml-2 xl:ml-1.5 rounded-md w-[26px] min-[380px]:w-auto px-0 min-[380px]:px-2 h-[27px] sm:h-[28px] text-xs font-medium inline-flex items-center justify-center gap-1 whitespace-nowrap shrink-0 cursor-pointer" title="Install app for offline access" aria-label="Install app">
         <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <rect x="2.5" y="2.5" width="11" height="11" rx="2.5" />
           <path d="M8 5.2v5.6M5.2 8h5.6" />
         </svg>
-        <span class="hidden min-[400px]:inline">Install</span>
+        <span class="hidden min-[380px]:inline">Install</span>
       </button>
       <div id="header-controls" class="col-span-2 flex items-center flex-nowrap gap-1 sm:gap-1.5 overflow-x-auto shrink-0">
         <div class="seg-group shrink-0" role="group" aria-label="Select view (pick 1)">
@@ -1120,8 +1120,8 @@
       title: "NeurIPS 2026 Sydney Workshops",
       subtitleSummary: "48 workshops · ICC Sydney",
       headerLinks: [
-        { label: "Feedback", url: "https://github.com/voctav/neurips2026/issues" },
-        { label: "@voctav", url: "https://github.com/voctav" }
+        { label: "Feedback", url: "https://github.com/voctav/neurips2026/issues", external: true },
+        { label: "@voctav", url: "https://github.com/voctav", external: true }
       ],
       canonicalShareUrl: ""
     };
@@ -1147,11 +1147,13 @@
         if (!link || !link.label || !link.url) continue;
         const href = String(link.url).trim();
         if (!/^(https?:\/\/|mailto:)/i.test(href)) continue;
-        const ext = /^mailto:/i.test(href) ? "" : ' target="_blank" rel="noopener noreferrer"';
-        linkHtml.push(`<a href="${esc(href)}"${ext} class="text-[var(--link)] hover:underline whitespace-nowrap">${esc(link.label)}</a>`);
+        const ext = link.external && !/^mailto:/i.test(href) ? ' target="_blank" rel="noopener noreferrer"' : "";
+        const mono = link.mono ? " font-mono" : "";
+        const pre = link.desktopPrefix ? `<span class="hidden sm:inline">${esc(link.desktopPrefix)}</span>` : "";
+        linkHtml.push(`${pre}<a href="${esc(href)}"${ext} class="text-[var(--link)] hover:underline whitespace-nowrap${mono}">${esc(link.label)}</a>`);
       }
       const prefix = APP_CONFIG.subtitleSummary
-        ? `<span class="hidden sm:inline">${esc(APP_CONFIG.subtitleSummary)}${linkHtml.length ? " · " : ""}</span>`
+        ? `<span class="hidden sm:inline xl:hidden min-[1360px]:inline">${esc(APP_CONFIG.subtitleSummary)}${linkHtml.length ? " · " : ""}</span>`
         : "";
       metaEl.innerHTML = prefix + linkHtml.join(" · ");
     }
@@ -3214,7 +3216,7 @@
       const includePlan = opts.includePlan !== false;
       const days = scope === "all" ? ["fri", "sat"] : [state.day];
       const titleSuffix = scope === "all" ? "Fri Dec 11 & Sat Dec 12" : WORKSHOPS_BY_DAY[state.day].label;
-      const lines = [`# NeurIPS 2026 Sydney — Workshop Notes & Log (${titleSuffix})`, ""];
+      const lines = [`# ${APP_CONFIG.title} — Notes & Log (${titleSuffix})`, ""];
       let itemCount = 0;
 
       if (!includeNotes && !includeVisited && !includePlan) {
@@ -5908,7 +5910,7 @@
           if (navigator.share) {
             try {
               await navigator.share({
-                title: `NeurIPS 2026 Sydney — Saved Workshop Agenda (${exportModalState.shareScope === "all" ? "Both days" : dayLabel})`,
+                title: `${APP_CONFIG.title} — Saved Agenda (${exportModalState.shareScope === "all" ? "Both days" : dayLabel})`,
                 url
               });
               shareBtn.textContent = "Shared ✓";

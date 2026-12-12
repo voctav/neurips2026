@@ -1,6 +1,6 @@
 // Offline-first Service Worker for NeurIPS 2026 Knowledge Galaxy PWA.
 const CACHE_PREFIX = "neurips-2026-galaxy-";
-const CACHE_NAME = "neurips-2026-galaxy-71e62d145a";
+const CACHE_NAME = "neurips-2026-galaxy-36b920876c";
 const PRECACHE_URLS = [
   "./",
   "./index.html",
